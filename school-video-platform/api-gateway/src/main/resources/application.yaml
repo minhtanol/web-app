@@ -1,0 +1,49 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"           # cho phép mọi origin (khi dev)
+            allowedMethods: "*"           # cho phép tất cả HTTP method
+            allowedHeaders: "*"           # cho phép tất cả header
+            maxAge: 3600
+      routes:
+        # Public auth endpoints (login, register) – không cần token
+        - id: auth-public
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/login,/api/auth/register
+
+        # Secured auth endpoints (quản lý user)
+        - id: auth-secured
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - JwtValidation
+
+        # Video service
+        - id: video-service
+          uri: ${VIDEO_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/videos/**
+          filters:
+            - JwtValidation
+
+        # Evaluation service
+        - id: evaluation-service
+          uri: ${EVAL_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/evaluations/**, /api/reports/**
+          filters:
+            - JwtValidation
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:v8y/B?E(H+MbQeThWmZq4t6w9z$C&F)J@NcRfUjXn2r5u8x/A?D*G-KaPdSgVkYp}
